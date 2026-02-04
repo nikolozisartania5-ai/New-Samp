@@ -1,0 +1,102 @@
+#include <a_samp>
+
+#define BOOST_INTERVAL_MS 100
+#define BOOST_FACTOR 1.08
+
+new BoostTimer[MAX_PLAYERS];
+
+forward ApplySpeedBoost(playerid);
+
+public OnFilterScriptInit()
+{
+    for (new i = 0; i < MAX_PLAYERS; i++)
+    {
+        BoostTimer[i] = -1;
+    }
+    return 1;
+}
+
+public OnFilterScriptExit()
+{
+    for (new i = 0; i < MAX_PLAYERS; i++)
+    {
+        if (BoostTimer[i] != -1)
+        {
+            KillTimer(BoostTimer[i]);
+            BoostTimer[i] = -1;
+        }
+    }
+    return 1;
+}
+
+public OnPlayerDisconnect(playerid, reason)
+{
+    if (BoostTimer[playerid] != -1)
+    {
+        KillTimer(BoostTimer[playerid]);
+        BoostTimer[playerid] = -1;
+    }
+    return 1;
+}
+
+public OnPlayerStateChange(playerid, newstate, oldstate)
+{
+    if (oldstate == PLAYER_STATE_DRIVER && newstate != PLAYER_STATE_DRIVER)
+    {
+        if (BoostTimer[playerid] != -1)
+        {
+            KillTimer(BoostTimer[playerid]);
+            BoostTimer[playerid] = -1;
+        }
+    }
+    return 1;
+}
+
+public OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
+{
+    if ((newkeys & KEY_ACTION) && !(oldkeys & KEY_ACTION))
+    {
+        if (GetPlayerState(playerid) == PLAYER_STATE_DRIVER)
+        {
+            if (BoostTimer[playerid] == -1)
+            {
+                BoostTimer[playerid] = SetTimerEx("ApplySpeedBoost", BOOST_INTERVAL_MS, true, "i", playerid);
+            }
+        }
+    }
+
+    if (!(newkeys & KEY_ACTION) && (oldkeys & KEY_ACTION))
+    {
+        if (BoostTimer[playerid] != -1)
+        {
+            KillTimer(BoostTimer[playerid]);
+            BoostTimer[playerid] = -1;
+        }
+    }
+
+    return 1;
+}
+
+public ApplySpeedBoost(playerid)
+{
+    if (GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
+    {
+        if (BoostTimer[playerid] != -1)
+        {
+            KillTimer(BoostTimer[playerid]);
+            BoostTimer[playerid] = -1;
+        }
+        return 1;
+    }
+
+    new vehicleid = GetPlayerVehicleID(playerid);
+    if (vehicleid == 0)
+    {
+        return 1;
+    }
+
+    new Float:vx, Float:vy, Float:vz;
+    GetVehicleVelocity(vehicleid, vx, vy, vz);
+    SetVehicleVelocity(vehicleid, vx * BOOST_FACTOR, vy * BOOST_FACTOR, vz);
+    return 1;
+}
